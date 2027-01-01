@@ -30,7 +30,11 @@ export class Soundscape {
   }
 
   resume() {
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume().catch(() => {});
+  }
+
+  suspend() {
+    if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
   }
 
   setEnabled(on) {
@@ -77,7 +81,7 @@ export class Soundscape {
   _scheduleChirp() {
     const delay = 1800 + Math.random() * 4200;
     this._timer = window.setTimeout(() => {
-      if (this.ctx && this.enabled) this._chirp();
+      if (this.ctx?.state === 'running' && this.enabled) this._chirp();
       this._scheduleChirp();
     }, delay);
   }
@@ -115,9 +119,10 @@ export class Soundscape {
   footstep(running = false) {
     if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
     try {
+      if (!this._footstepBuffer) this._footstepBuffer = this._noiseBuffer(0.09);
       const now = this.ctx.currentTime;
       const src = this.ctx.createBufferSource();
-      src.buffer = this._noiseBuffer(0.09);
+      src.buffer = this._footstepBuffer;
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'bandpass';
       filter.frequency.value = running ? 620 + Math.random() * 250 : 420 + Math.random() * 180;

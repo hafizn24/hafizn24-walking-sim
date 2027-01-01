@@ -238,6 +238,7 @@ export function createAvatar() {
     kR += 1.05 * land;
     legL.hip.rotation.x = hL;
     legR.hip.rotation.x = hR;
+    legL.hip.position.y = legR.hip.position.y = 0.96 + 0.13 * land;
     legL.knee.rotation.x = kL;
     legR.knee.rotation.x = kR;
     legL.hip.rotation.z = 0.04 + r * 0.02 + land * 0.13;
@@ -249,7 +250,8 @@ export function createAvatar() {
     let armRX = -Math.sin(p) * armAmp;
     armLX = armLX * (1 - a) + (-0.95 * aUp - 0.55 * aDown) * a;
     armRX = armRX * (1 - a) + (-0.95 * aUp - 0.42 * aDown) * a;
-    const idle = (1 - m) * Math.sin(state.time * 1.6) * 0.03;
+    const time = state.time || 0;
+    const idle = (1 - m) * Math.sin(time * 1.6) * 0.03;
     armL.shoulder.rotation.x = armLX + idle - land * 0.3;
     armR.shoulder.rotation.x = armRX - idle * 0.8 - land * 0.3;
     armL.shoulder.rotation.z = 0.1 + r * 0.08 + a * 0.55 + land * 0.1;
@@ -261,7 +263,7 @@ export function createAvatar() {
 
     // ---- Body: bob, lean, torso twist and turn lean ----
     const bob = Math.abs(Math.sin(p)) * (0.035 + r * 0.055) * m * (1 - a);
-    const breathe = (1 - m) * Math.sin(state.time * 1.7) * 0.008;
+    const breathe = (1 - m) * Math.sin(time * 1.7) * 0.008;
     body.position.y = bob + breathe + a * 0.03 - land * 0.13;
     body.position.z = 0;
     body.rotation.x = (0.03 + r * 0.12) * m + a * 0.02 + land * 0.17;
@@ -270,7 +272,7 @@ export function createAvatar() {
 
     // ---- Head: counter-lean and look around when idle ----
     head.rotation.x = -body.rotation.x * 0.7 + Math.sin(p * 2) * 0.018 * m - land * 0.06;
-    head.rotation.y = (1 - m) * Math.sin(state.time * 0.5) * 0.16 - anim.turn * 0.22 - body.rotation.y * 0.6;
+    head.rotation.y = (1 - m) * Math.sin(time * 0.5) * 0.16 - anim.turn * 0.22 - body.rotation.y * 0.6;
     head.rotation.z = -body.rotation.z * 0.6;
   }
 
