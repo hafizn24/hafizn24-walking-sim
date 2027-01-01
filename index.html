@@ -2,159 +2,97 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#dfe8dc" />
-    <meta name="description" content="A quiet low-poly walking simulator. Explore a Malaysian kampung by the river, or visit a mansion estate." />
-    <title>Kampung Melur — A Quiet Place to Wander</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1f3a5f" />
+    <meta name="description" content="A quiet low-poly walking simulator. Wander a Malaysian kampung by the river, or a mansion estate." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f3a5f'/%3E%3Cpath d='M8 3l5 9H3z' fill='%23e8a93a'/%3E%3C/svg%3E" />
+    <title>Kampung Melur: a quiet place to wander</title>
   </head>
   <body data-state="intro">
-    <canvas id="game" aria-label="3D game view"></canvas>
+    <canvas id="game" aria-label="3D view of the world"></canvas>
 
-    <!-- In-game HUD -->
-    <div id="hud" class="hud" aria-hidden="true">
-      <div class="brand-card glass">
-        <span id="brandName" class="eyebrow">Kampung Melur</span>
-        <span id="zoneName" class="zone-name">The Village Lane</span>
-        <span id="badgeLabel" class="badge-label" hidden></span>
+    <div id="hud" class="hud" hidden>
+      <div class="sign"><span id="areaName">Kampung Melur</span><b id="zoneName">Wandering</b></div>
+      <div class="map">
+        <canvas id="minimap" width="360" height="360" aria-label="Map, north is up"></canvas>
+        <b id="foundCount" title="Places visited">0/8</b>
       </div>
-
-      <aside class="map-card glass">
-        <div class="map-head">
-          <span>Map</span>
-          <span id="foundCount" class="map-count">0 / 8</span>
-        </div>
-        <div class="map-wrap">
-          <canvas id="minimap" width="360" height="360"></canvas>
-          <span class="north">N</span>
-        </div>
-      </aside>
-
-      <button id="soundToggle" class="sound-toggle glass" type="button" aria-pressed="true" aria-label="Toggle sound">
-        <span class="sound-dot"></span><span id="soundLabel">Sound</span>
-      </button>
-
-      <div id="toast" class="toast" role="status" aria-live="polite">
-        <span id="toastKicker" class="toast-kicker">New place</span>
-        <span id="toastPlace" class="toast-place"></span>
-        <span id="toastCount" class="toast-count"></span>
+      <div class="tools">
+        <button id="hudBtn" class="chip" type="button" title="Show or hide the screen overlay (H)">Hide</button>
+        <button id="soundToggle" class="chip" type="button" aria-pressed="true">Sound on</button>
+        <button id="pauseBtn" class="chip" type="button">Pause</button>
       </div>
-
-      <div class="pace glass">
-        <span id="paceLabel" class="pace-label">Still</span>
-        <span class="pace-dot"></span>
-        <span id="distance" class="pace-distance">0.00 km</span>
+      <div id="toast" class="toast" role="status" aria-live="polite"><b id="toastPlace"></b><span id="toastCount"></span></div>
+      <button id="stationPrompt" class="station" type="button" hidden>Play <span id="stationPromptName"></span></button>
+      <div class="touch-controls">
+        <div id="joystick" class="joystick" aria-label="Movement stick"><div id="stick" class="stick"></div></div>
+        <div class="actions">
+          <button id="jumpBtn" class="chip round" type="button">Jump</button>
+          <button id="runBtn" class="chip round" type="button" aria-pressed="false">Run</button>
+        </div>
       </div>
     </div>
 
-    <div id="dragHint" class="drag-hint" hidden>Drag to look</div>
-
-    <!-- Mini game prompt and overlay -->
-    <button id="stationPrompt" class="station-prompt glass" type="button" hidden>
-      <span class="station-key">E</span>
-      <span>Play: <b id="stationPromptName"></b></span>
-    </button>
-
     <div id="miniOverlay" class="mini-overlay" hidden>
-      <section class="mini-panel" role="dialog" aria-modal="true" aria-labelledby="miniTitle">
+      <section class="panel mini-panel" role="dialog" aria-modal="true" aria-labelledby="miniTitle">
         <div class="mini-head">
-          <span id="miniKicker" class="eyebrow"></span>
-          <button id="miniClose" class="mini-close" type="button">Close</button>
+          <h2 id="miniTitle"></h2>
+          <button id="miniClose" class="text-btn" type="button">Close</button>
         </div>
-        <h2 id="miniTitle"></h2>
-        <p id="miniDesc" class="mini-desc"></p>
-        <div id="miniStage" class="mini-stage"></div>
-        <p id="miniMsg" class="mini-msg" role="status"></p>
-        <div class="mini-actions">
-          <button id="miniActionBtn" class="btn-primary" type="button" hidden></button>
+        <p id="miniDesc"></p>
+        <div id="miniStage"></div>
+        <div class="mini-foot">
+          <span id="miniMsg" role="status"></span>
+          <button id="miniAgain" class="primary" type="button" hidden>Play again</button>
         </div>
       </section>
     </div>
 
-    <!-- Touch controls (shown on phones and tablets) -->
-    <div id="touchUI" class="touch-ui" aria-hidden="true">
-      <div id="joystick" class="joystick" aria-label="Movement stick">
-        <div id="stick" class="stick"></div>
-      </div>
-      <div class="touch-actions">
-        <button id="pauseBtn" class="touch-btn touch-btn-small" type="button">Pause</button>
-        <button id="jumpBtn" class="touch-btn touch-btn-small" type="button">Jump</button>
-        <button id="runBtn" class="touch-btn" type="button" aria-label="Toggle run" aria-pressed="false">Run</button>
-      </div>
-    </div>
-
-    <!-- Intro and pause overlay -->
     <div id="overlay" class="overlay">
-      <div class="overlay-shade"></div>
-
-      <section id="introPanel" class="panel intro-panel">
-        <div class="eyebrow"><span class="eyebrow-rule"></span>A quiet place</div>
-        <h1><span id="introTitle">Kampung</span> <em id="introEm">Melur</em></h1>
-        <p id="introLede" class="lede">A small Malaysian village by the river.</p>
-
-        <div class="world-pick" role="group" aria-label="Choose a place">
-          <button class="world-card is-selected" data-world="village" type="button" aria-pressed="true">
-            <span class="world-card-kicker">Default</span>
-            <span class="world-card-name">Kampung</span>
-            <span class="world-card-note">Village, river, paddy and fruit grove.</span>
-          </button>
-          <button class="world-card" data-world="estate" type="button" aria-pressed="false">
-            <span class="world-card-kicker">Option</span>
-            <span class="world-card-name">Mansion</span>
-            <span class="world-card-note">Mansion, pool, maze and gardens.</span>
-          </button>
-        </div>
-
-        <div class="meta-row">
-          <span id="placeCount">8 places</span>
-        </div>
-        <div class="primary-row">
-          <button id="startBtn" class="btn-primary" type="button">
-            <span id="startLabel">Explore</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
-        <div class="control-grid">
-          <div><span class="keys"><kbd>WASD</kbd></span><span>Walk</span></div>
-          <div><span class="keys"><kbd>Shift</kbd></span><span>Run</span></div>
-          <div><span class="keys"><kbd>E</kbd></span><span>Play</span></div>
-          <div><span class="keys"><kbd>Space</kbd></span><span>Jump</span></div>
-          <div><span class="keys"><kbd>Mouse</kbd></span><span>Look</span></div>
-        </div>
-        <p class="fineprint">On a phone, hold it sideways. Stick walks. Run toggles running.</p>
+      <section id="introPanel" class="panel">
+        <h1>Kampung Melur</h1>
+        <p class="lede">Nowhere to be. Take a slow walk.</p>
+        <fieldset>
+          <legend>Place</legend>
+          <div class="choices">
+            <button class="choice" data-world="village" type="button"><b>Kampung</b><small>River, paddy and fruit grove</small></button>
+            <button class="choice" data-world="estate" type="button"><b>Mansion</b><small>Pool, hedge maze and gardens</small></button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Time of day</legend>
+          <div class="choices times">
+            <button class="choice" data-time="morning" type="button">Morning</button>
+            <button class="choice" data-time="noon" type="button">Noon</button>
+            <button class="choice" data-time="dusk" type="button">Dusk</button>
+          </div>
+        </fieldset>
+        <div class="row"><button id="startBtn" class="primary" type="button">Start walking</button></div>
+        <p class="hint keys-hint">WASD to walk, Shift to run, Space to jump, E to play, drag to look, H to hide the overlay.</p>
+        <p class="hint touch-hint">Left stick walks. Drag to look, pinch to zoom.</p>
       </section>
 
       <section id="pausePanel" class="panel pause-panel" hidden>
-        <h2 id="pauseTitle">Take a break.</h2>
-        <div class="pause-stats">
-          <div><span class="stat-number" id="pauseFound">0</span><span class="stat-label">places</span></div>
-          <div><span class="stat-number" id="pauseDistance">0.00</span><span class="stat-label">km walked</span></div>
+        <h2>Taking a break</h2>
+        <dl>
+          <div><dt>Places visited</dt><dd id="pauseFound">0</dd></div>
+          <div><dt>Distance walked</dt><dd id="pauseDistance">0 km</dd></div>
+        </dl>
+        <div class="row">
+          <button id="resumeBtn" class="primary" type="button">Keep walking</button>
+          <button id="changePlaceBtn" class="text-btn" type="button">Change place or time</button>
         </div>
-        <div class="pause-actions">
-          <button id="resumeBtn" class="btn-primary" type="button">
-            <span>Keep going</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button id="freeBtn" class="btn-text" type="button">Drag to look</button>
-          <button id="changePlaceBtn" class="btn-text" type="button">Change place</button>
-        </div>
-        <div class="pause-help">
-          <span><kbd>WASD</kbd> Walk</span>
-          <span><kbd>Shift</kbd> Run</span>
-          <span><kbd>Space</kbd> Jump</span>
-          <span><kbd>E</kbd> Play</span>
-        </div>
-        <p class="touch-help">Stick to walk. Run toggles running. Drag to look.</p>
       </section>
     </div>
 
-    <!-- Shown on phones held upright -->
-    <div id="rotateGate" class="rotate-gate" role="dialog" aria-label="Turn your phone sideways">
-      <div class="rotate-card">
-        <div class="rotate-icon" aria-hidden="true">📱</div>
-        <h2>Turn your phone sideways</h2>
-        <p>This world plays in landscape.</p>
-        <button id="rotateBtn" class="btn-primary" type="button"><span>Fullscreen</span></button>
-      </div>
+    <div id="rotateGate" class="notice" role="dialog" aria-label="Turn your phone sideways" hidden>
+      <h2>Turn your phone sideways</h2>
+      <p>The walk is made for landscape.</p>
+      <button id="fullscreenBtn" class="primary" type="button">Go fullscreen</button>
+    </div>
+    <div id="noWebgl" class="notice" role="alert" hidden>
+      <h2>3D graphics are unavailable</h2>
+      <p>Update your browser or turn on hardware acceleration, then reload.</p>
     </div>
 
     <script type="module" src="/src/main.js"></script>

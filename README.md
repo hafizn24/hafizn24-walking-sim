@@ -1,6 +1,6 @@
 # Kampung Melur
 
-A quiet low-poly walking simulator. Explore a Malaysian kampung by the river, or visit a mansion estate.
+A quiet low-poly walking simulator. Wander a Malaysian kampung by the river, or a mansion estate. No goals, no timer.
 
 ## Run
 
@@ -13,9 +13,21 @@ Open http://localhost:3000. Build with `npm run build`.
 
 ## Controls
 
-- WASD / arrow keys: walk
-- Shift: run
-- Space: jump
-- E: play mini game at a station
-- Mouse drag: look around
-- On a phone, hold it sideways; use the on-screen stick.
+| Action | Keyboard and mouse | Phone (landscape) |
+|---|---|---|
+| Walk | WASD or arrows | Left stick |
+| Look | Drag | Drag |
+| Zoom | Wheel | Pinch |
+| Run | Hold Shift | Run button |
+| Jump | Space | Jump button |
+| Play a mini game | E | Play button |
+| Hide overlay | H | Hide button |
+| Pause | Esc | Pause button |
+
+## Layout
+
+- `src/main.js`: game loop, movement, camera and UI wiring
+- `src/world/`: asset kit, the two worlds and the sky
+- `src/game/`: input, minimap and mini games
+- `src/player.js`: the explorer and its animation
+- `src/audio.js`: synthesized soundscape
