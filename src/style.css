@@ -51,7 +51,7 @@ body[data-state='intro'] .panel { margin-left: min(4vw, 48px); }
 .lede { margin: 4px 0 14px; color: var(--soft); }
 fieldset { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; }
 legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
-.choices { display: flex; gap: 8px; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .choice { flex: 1; border: 2px solid #d8d9cc; border-radius: 12px; padding: 8px 10px; text-align: left; }
 .choice b { display: block; }
 .choice small { color: var(--soft); display: block; font-size: 12px; line-height: 1.3; }

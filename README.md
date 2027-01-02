@@ -1,6 +1,6 @@
 # Kampung Melur
 
-A quiet low-poly walking simulator. Wander a Malaysian kampung by the river, or a mansion estate. No goals, no timer.
+A quiet low-poly walking simulator. Wander a Malaysian kampung by the river, a mansion estate, or the USJ 20 neighbourhood. No goals, no timer.
 
 ## Run
 
@@ -27,7 +27,7 @@ Open http://localhost:3000. Build with `npm run build`.
 ## Layout
 
 - `src/main.js`: game loop, movement, camera and UI wiring
-- `src/world/`: asset kit, the two worlds and the sky
+- `src/world/`: asset kit, the three worlds and the sky
 - `src/game/`: input, minimap and mini games
 - `src/player.js`: the explorer and its animation
 - `src/audio.js`: synthesized soundscape

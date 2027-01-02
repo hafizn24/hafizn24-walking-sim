@@ -8,13 +8,14 @@ import { createAvatar } from './player.js';
 import { clamp, damp } from './world/common.js';
 import { buildVillage } from './world/village.js';
 import { buildEstate } from './world/estate.js';
+import { buildUsj } from './world/usj.js';
 import { createSky } from './world/sky.js';
 import { createInput } from './game/input.js';
 import { createMinimap } from './game/minimap.js';
 import { createMiniGames } from './game/minigames.js';
 
 const $ = (id) => document.getElementById(id);
-const BUILDERS = { village: buildVillage, estate: buildEstate };
+const BUILDERS = { village: buildVillage, estate: buildEstate, usj: buildUsj };
 const STORE = 'kampung-melur';
 
 const settings = { world: 'village', time: 'morning', sound: true };
@@ -43,7 +44,7 @@ scene.add(avatar.group);
 const sound = new Soundscape();
 sound.enabled = settings.sound;
 const minimap = createMinimap($('minimap'));
-const progress = { village: { found: new Set(), distance: 0 }, estate: { found: new Set(), distance: 0 } };
+const progress = { village: { found: new Set(), distance: 0 }, estate: { found: new Set(), distance: 0 }, usj: { found: new Set(), distance: 0 } };
 const player = { x: 0, y: 0, z: 0, ground: 0, vx: 0, vz: 0, vy: 0, yaw: Math.PI, grounded: true };
 const view = { azimuth: 0, pitch: 0.32, distance: 7 };
 const anim = { speed: 0, running: false, grounded: true, vy: 0, turn: 0, time: 0, land: 0 };
