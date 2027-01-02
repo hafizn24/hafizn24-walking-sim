@@ -10,6 +10,56 @@ const WALLS = [0xe8d9b8, 0xdcb98d, 0xcfdcc6, 0xe6c7ad, 0xc6d6dd, 0xf0e2c6, 0xd9c
 const ROOFS = [0xb4503c, 0x34587a, 0x8a4a3a, 0x3f7466, 0x7a5a4a, 0x9c6b4e];
 const ASPHALT = 0x8f8f88, PAVING = 0xd9d0bc, TRIM = 0xf2e6c9, DARK = 0x4d3424;
 const GLASS = 0x36566b;
+const GRILLE = 0x59636a, PORCH = 0.56;
+
+/** Lettered board facing +z, turned by ry. The texture is freed with its material. */
+function sign(w, text, x, y, z, width, height, ry = 0, bg = '#1f5c43', fg = '#fbf7ea') {
+  const canvas = document.createElement('canvas');
+  canvas.height = 64;
+  canvas.width = Math.round((64 * width) / height);
+  const ctx = canvas.getContext('2d');
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  const paint = () => {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = fg;
+    ctx.font = '600 38px Manrope, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, canvas.width / 2, 34, canvas.width - 20);
+    texture.needsUpdate = true;
+  };
+  paint();
+  document.fonts?.load('600 38px Manrope').then(paint, () => {}); // repaint once the web font arrives
+  const material = new THREE.MeshBasicMaterial({ map: texture });
+  material.addEventListener('dispose', () => texture.dispose());
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+  mesh.position.set(x, y, z);
+  mesh.rotation.y = ry;
+  w.group.add(mesh);
+}
+
+/** Two-sided street name plate on a post. */
+function streetSign(w, name, x, z, px = x) {
+  w.kit.cyl(GRILLE, px, 1.6, z, 0.05, 3.2, 6);
+  w.kit.box(TRIM, x, 3.12, z, 2.16, 0.48, 0.05);
+  sign(w, name, x, 3.12, z + 0.03, 2.08, 0.4);
+  sign(w, name, x, 3.12, z - 0.03, 2.08, 0.4, Math.PI);
+  w.solid(px, z, 0.08, 0.08);
+}
+
+/** A small car parked along an east-west street. */
+function parked(w, x, z, color) {
+  const k = w.kit;
+  k.box(color, x, 0.46, z, 2.7, 0.44, 1.12);
+  k.box(color, x - 0.15, 0.86, z, 1.45, 0.4, 1.04);
+  k.box(GLASS, x - 0.15, 0.87, z, 1.3, 0.28, 1.07);
+  for (const dx of [-0.85, 0.85]) for (const dz of [-0.53, 0.53]) k.cyl(0x24282b, x + dx, 0.25, z + dz, 0.25, 0.18, 8, 1, Math.PI / 2);
+  w.solid(x, z, 1.35, 0.58, 1.2);
+  w.map.push([color, x, z, 2.7, 1.12]);
+}
 
 /** Straight road strip. Axis-aligned roads also show on the minimap. */
 function road(w, x1, z1, x2, z2, width, color = ASPHALT) {
@@ -17,6 +67,10 @@ function road(w, x1, z1, x2, z2, width, color = ASPHALT) {
   w.flat.box(color, (x1 + x2) / 2, 0.02, (z1 + z2) / 2, len, 0.06, width, 0, -Math.atan2(dz, dx));
   if (Math.abs(dz) < 0.01) w.map.push([color, (x1 + x2) / 2, z1, len, width]);
   else if (Math.abs(dx) < 0.01) w.map.push([color, x1, (z1 + z2) / 2, width, len]);
+  else {
+    const steps = Math.ceil(len);
+    for (let i = 0; i <= steps; i++) w.map.push([color, x1 + (dx * i) / steps, z1 + (dz * i) / steps, width * 0.8, width * 0.8]);
+  }
 }
 
 /** One terrace house in local space. Front wall at z = 0, facing +z, body behind it. */
@@ -29,6 +83,10 @@ function house(k, lx, depth, h, wall, roof, n) {
   // porch canopy on two posts
   k.box(TRIM, lx, 2.32, 0.28, 2.5, 0.1, 0.62);
   for (const px of [-1.15, 1.15]) k.box(0xbfb8a8, lx + px, 1.16, 0.5, 0.14, 2.32, 0.14);
+  // sliding gate and gate pillar across the porch
+  for (const y of [0.22, 0.98]) k.box(GRILLE, lx, y, 0.52, 2.2, 0.06, 0.05);
+  for (let t = -0.96; t <= 0.97; t += 0.24) k.box(GRILLE, lx + t, 0.6, 0.52, 0.045, 0.82, 0.04);
+  k.box(wall, lx - 1.48, 0.62, 0.48, 0.34, 1.24, 0.18);
   // door and windows
   k.box(0x6b4a36, lx, 1.05, 0.02, 0.9, 2.0, 0.08);
   k.box(TRIM, lx + 0.02, 2.12, 0.04, 0.98, 0.1, 0.07);
@@ -61,7 +119,8 @@ function row(w, ox, oz, ry, count, depth, opts = {}) {
       const wx = ox + cos * lx + sin * lz, wz = oz - sin * lx + cos * lz;
       w.map.push([roof, wx, wz, 3.2, depth + 0.6]);
       if (!axis) {
-        w.solid(wx, wz, Math.abs(cos) * 1.65 + Math.abs(sin) * depth / 2, Math.abs(sin) * 1.65 + Math.abs(cos) * depth / 2, 7);
+        const cz = (PORCH - depth) / 2, half = (depth + PORCH) / 2;
+        w.solid(ox + cos * lx + sin * cz, oz - sin * lx + cos * cz, Math.abs(cos) * 1.65 + Math.abs(sin) * half, Math.abs(sin) * 1.65 + Math.abs(cos) * half, 7);
         w.block(wx, wz, 2.1, 2.1, 0, h + 1.3);
       }
     }
@@ -69,7 +128,7 @@ function row(w, ox, oz, ry, count, depth, opts = {}) {
   if (axis) {
     const dir = Math.abs(ry) > 1 ? 1 : -1; // ry = 0: body extends to -z, ry = PI: body extends to +z
     const bz = oz + dir * depth / 2;
-    w.solid(ox, bz, len / 2, depth / 2, 7);
+    w.solid(ox, bz - dir * PORCH / 2, len / 2, (depth + PORCH) / 2, 7);
     w.block(ox, bz, len / 2, depth / 2 + 0.3, 0, h + 1.3);
   }
 }
@@ -135,7 +194,6 @@ export function buildUsj() {
   // Jalan USJ 20/4: curves down from the north-east, then runs straight south
   const spine = [[11, -27.6], [9.6, -22], [6.4, -15], [2.8, -8], [0.2, -1.5], [-0.5, 3], [-0.5, 41.4]];
   for (let i = 0; i < spine.length - 1; i++) road(w, spine[i][0], spine[i][1], spine[i + 1][0], spine[i + 1][1], 3.0);
-  w.map.push([ASPHALT, -0.5, 22.2, 3.0, 38.4]); // straight southern stretch of Jalan USJ 20/4
   // east-west streets: 20/6, 20/6a, 20/6c, 20/5 on the west; 20/6f..20/6k on the east
   for (const z of [3.6, 13.5, 30.15, 38.7]) road(w, -30.2, z, -0.5, z, 3.0);
   for (const z of [3.6, 13.05, 22.05, 30.6, 38.7]) road(w, -0.5, z, 33, z, 3.0);
@@ -289,7 +347,7 @@ export function buildUsj() {
     w.solid(10.5, z, 0.35, 0.35, 3.5);
   }
   k.box(0x34587a, 10.5, 3.35, -2.8, 0.4, 0.7, 3.6);
-  k.box(0xf2d15a, 10.28, 3.35, -2.8, 0.05, 0.42, 3.0);
+  sign(w, 'SK USJ 20', 10.27, 3.35, -2.8, 3.1, 0.55, -Math.PI / 2, '#f2d15a', '#1f3a5f');
   // compound wall with gates on the west and south
   const wall = (x, z, wd, dp) => { k.box(0xe4d9c2, x, 0.5, z, wd, 1.0, dp); k.box(0xcdc2a8, x, 1.05, z, wd + 0.06, 0.1, dp + 0.06); w.solid(x, z, wd / 2, dp / 2, 1.3); };
   wall(19, -13, 17.5, 0.3);
@@ -331,6 +389,7 @@ export function buildUsj() {
   }
   k.box(0xe07b39, -25.2, 4.2, -36.5, 10.6, 1.1, 0.22);
   k.box(0xfff3d6, -25.2, 4.2, -36.36, 9.0, 0.55, 0.08);
+  sign(w, 'R.A.M FOOD CORNER', -25.2, 4.2, -36.3, 9.0, 0.7, 0, '#fff3d6', '#8a3b12');
   w.lamps.push([-29.6, lamp(k, -29.6, -27.4, 0x4d5a52), -27.4]);
 
   // ---------- NADI Bioelectric Therapy (a shop unit in a terrace row) ----------
@@ -343,13 +402,14 @@ export function buildUsj() {
   k.box(0xf2d15a, nx, 1.45, nz + 0.06, 0.09, 1.9, 0.04);
   w.patch(PAVING, nx, nz + 0.32, 3.2, 0.55, 0.045);
 
+  sign(w, 'NADI BIOELECTRIC THERAPY', nx, 3.45, nz + 0.13, 2.85, 0.5, 0, '#f2d15a', '#1f3a5f');
+
   // ---------- Silver Dove Tyre & Service Centre ----------
   const sx = 14.5, sz = -37.4;
   w.patch(PAVING, 14.5, -36.8, 12, 5.6, 0.03);
   k.box(0xe9edf0, sx, 2.0, sz - 0.9, 6.4, 4.0, 3.6);
   k.box(0x2f6b8a, sx, 4.1, sz - 0.9, 6.9, 0.3, 4.1);
   k.box(0x2f6b8a, sx, 3.45, sz + 0.92, 5.6, 0.6, 0.12);
-  k.box(0xf2d15a, sx, 3.45, sz + 0.98, 1.1, 0.36, 0.06);
   for (const dx of [-1.9, 0, 1.9]) {
     k.box(0x2b3a40, sx + dx, 1.45, sz + 0.92, 1.55, 2.3, 0.1);
     k.box(0xbfc7cc, sx + dx, 1.45, sz + 1.0, 1.7, 0.12, 0.06);
@@ -361,8 +421,9 @@ export function buildUsj() {
     k.cyl(0x8a8f96, tx, 1.48, tz, 0.2, 0.05, 10);
     w.solid(tx, tz, 0.38, 0.38);
   }
-  // one car on the ramp outside
-  w.solid(15.6, -34.6, 0.9, 1.8, 1.4);
+  // one car waiting for service outside
+  parked(w, 15.6, -34.9, 0x5b8fb9);
+  sign(w, 'SILVER DOVE TYRE & SERVICE', sx, 3.45, sz + 1.05, 5.5, 0.56, 0, '#2f6b8a');
 
   // ---------- USJ 23 Badminton Court ----------
   const bx = 18, bz = 51;
@@ -371,7 +432,7 @@ export function buildUsj() {
   k.box(0xe8dcc0, bx, 2.7, bz, 13, 5.4, 6.5);
   k.prism(0x3f7466, bx, 5.4, bz, 6.9, 1.7, 13.4, Math.PI / 2);
   k.box(0x34587a, bx, 4.4, bz - 3.3, 9.5, 0.9, 0.14);
-  k.box(0xf2d15a, bx, 4.4, bz - 3.38, 1.6, 0.5, 0.06);
+  sign(w, 'USJ 23 BADMINTON COURT', bx, 4.4, bz - 3.39, 8.6, 0.72, Math.PI, '#34587a');
   for (const dx of [-4.4, 0, 4.4]) {
     k.box(0x2f6b8a, bx + dx, 1.6, bz - 3.28, 3.4, 3.0, 0.1);
     k.box(0xbfc7cc, bx + dx, 3.14, bz - 3.34, 3.8, 0.14, 0.2);
@@ -391,6 +452,20 @@ export function buildUsj() {
     for (const z of [-38.5, -46.5]) { w.lamps.push([x + 3, lamp(k, x + 3, z, 0x4d5a52), z]); w.solid(x + 3, z, 0.1, 0.1); }
   }
   for (const [x, z] of [[-20, 44.6], [-6.5, 4.2], [8, 15], [-10, 14.6]]) { w.lamps.push([x, lamp(k, x, z, 0x4d5a52), z]); w.solid(x, z, 0.1, 0.1); }
+
+  // ---------- street names and parked cars ----------
+  for (const [name, z] of [['20/6', 3.6], ['20/6a', 13.5], ['20/6c', 30.15], ['20/5', 38.7]]) streetSign(w, `Jalan USJ ${name}`, -3.4, z - 1.75, -2.35);
+  for (const [name, z] of [['20/6f', 3.6], ['20/6g', 13.05], ['20/6h', 22.05], ['20/6j', 30.6], ['20/6k', 38.7]]) streetSign(w, `Jalan USJ ${name}`, 2.45, z - 1.75, 1.45);
+  streetSign(w, 'Jalan USJ 20/4', -3.4, 1.7, -2.35);
+  streetSign(w, 'Jalan Aman', -28, 40.6);
+  streetSign(w, 'Jalan USJ 22/2', 7, 43);
+  streetSign(w, 'Jalan Damai', -27, -23);
+  streetSign(w, 'Jalan USJ 20/8', 13.2, -29.6);
+  streetSign(w, 'Jalan USJ 20/8a', 12.4, -19.6);
+  streetSign(w, 'Jalan USJ 19/2', 30, -22.4);
+  streetSign(w, 'Persiaran Kewajipan', -8, -37.6);
+  [[-24, 4.5], [-10, 2.65], [-17, 12.55], [-6, 14.45], [-22, 31.1], [-9, 37.75], [8, 2.65], [26, 4.5], [13, 14.0], [22, 21.1], [9, 31.55], [28, 29.65], [17, 37.75]]
+    .forEach(([x, z], i) => parked(w, x, z, [0xd9534f, 0xf2efe6, 0x8a8f96, 0x5b8fb9, 0x2b3a40, 0xf2c14e][i % 6]));
 
   // ---------- cars moving along Persiaran Kewajipan ----------
   const carColors = [0xd9534f, 0xf2c14e, 0x5b8fb9, 0xf2efe6, 0x7fb0a8, 0x8a8f96];
